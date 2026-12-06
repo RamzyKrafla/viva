@@ -91,7 +91,46 @@
       padding: 13px 0;
       min-height: 48px;
     }
-    .rows { margin-top: 8px; }
+    .rows { margin-top: 4px; }
+    .shelves {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .shelf {
+      min-height: 118px;
+      margin: 0;
+      padding: 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      text-align: left;
+      background: transparent;
+      border: 1px solid var(--ink);
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .shelf.wide { grid-column: 1 / -1; min-height: 96px; }
+    .shelf:active { background: var(--ink); color: var(--bg); }
+    .shelf:active .shelf-note,
+    .shelf:active .shelf-mark { color: #c8c8c2; }
+    .shelf-name {
+      font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+      font-size: 1.85rem;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 0.95;
+    }
+    .shelf-note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .shelf-mark {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .shelf:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
     .count {
       color: var(--muted);
       font-variant-numeric: tabular-nums;
@@ -269,6 +308,6 @@
   <script src="bank-mind.js?v=3"></script>
   <script src="bank-art.js?v=5"></script>
   <script src="bank-more.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

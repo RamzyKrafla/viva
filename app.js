@@ -120,6 +120,14 @@ var ALL = [];
 var BY_ID = {};
 var state = load();
 var screen = "home";
+var shelfId = null;
+var SHELVES = [
+  { id: "maps", title: "Maps", note: "Flags and capitals", wide: true, titles: ["Maps"] },
+  { id: "history", title: "History", note: "World and countries", titles: ["World, from the start", "France", "Egypt", "Switzerland", "United States", "Britain", "Politics"] },
+  { id: "mind", title: "Mind", note: "Philosophy and science", titles: ["The sciences together", "Philosophy", "Mathematics", "Geometry", "Physics", "Biology"] },
+  { id: "arts", title: "Arts", note: "Pictures and music", titles: ["Art", "Music"] },
+  { id: "general", title: "General", note: "Language and books", titles: ["General"] }
+];
 var session = null;
 var clearArmed = false;
 var audioCtx = null;
@@ -503,16 +511,56 @@ function rowCount(kind, layer, qs) {
   if (!known) return String(qs.length);
   return known + " right / " + qs.length;
 }
-function renderHome() {
+function shelfById(id) {
+  for (var i = 0; i < SHELVES.length; i++) if (SHELVES[i].id === id) return SHELVES[i];
+  return null;
+}
+function groupsIn(shelf) {
+  return GROUPS.filter(function (g) { return shelf.titles.indexOf(g.title) !== -1; });
+}
+function shelfQuestions(shelf) {
+  var qs = [];
+  groupsIn(shelf).forEach(function (g) {
+    if (g.special === "sciences") qs = qs.concat(sciencePool());
+    else (g.layers || []).forEach(function (pair) { qs = qs.concat(layerQuestions(pair[0])); });
+  });
+  return qs;
+}
+function saveShelf() {
+  try {
+    if (shelfId) sessionStorage.setItem("viva-shelf", shelfId);
+    else sessionStorage.removeItem("viva-shelf");
+  } catch (e) {}
+}
+function renderShelfIndex() {
   var html = '<header class="top"><h1>Viva</h1><button type="button" class="ghost" data-act="record">Scores</button></header>';
-  html += '<p class="lede">Tap a line to start. The number is how many you last got right, out of every question in that line.</p>';
+  html += '<p class="lede">Pick a shelf. A line inside it keeps going until you leave.</p>';
   html += '<div class="rows">';
   var miss = missed();
   if (miss.length) html += row("Missed", rowCount("misses", null, miss), "misses");
   html += row("Today", rowCount("today", null, []), "today");
   html += "</div>";
-  GROUPS.forEach(function (g) {
-    html += '<h2 class="group">' + esc(g.title) + "</h2>";
+  html += '<div class="shelves">';
+  SHELVES.forEach(function (shelf) {
+    var qs = shelfQuestions(shelf);
+    if (!qs.length) return;
+    var known = knownCount(qs);
+    var mark = known ? known + " right" : qs.length + " questions";
+    html += '<button type="button" class="shelf' + (shelf.wide ? " wide" : "") + '" data-act="shelf" data-id="' + shelf.id + '">';
+    html += '<span class="shelf-name">' + esc(shelf.title) + "</span>";
+    html += '<span class="shelf-note">' + esc(shelf.note) + "</span>";
+    html += '<span class="shelf-mark">' + esc(mark) + "</span>";
+    html += "</button>";
+  });
+  html += "</div>";
+  app.innerHTML = html;
+}
+function renderShelf(shelf) {
+  var html = '<header class="top"><button type="button" class="ghost" data-act="shelves">Shelves</button><button type="button" class="ghost" data-act="record">Scores</button></header>';
+  html += "<h1>" + esc(shelf.title) + "</h1>";
+  html += '<p class="lede">' + esc(shelf.note) + ". The number is how many you last got right.</p>";
+  groupsIn(shelf).forEach(function (g) {
+    if (shelf.titles.length > 1) html += '<h2 class="group">' + esc(g.title) + "</h2>";
     if (g.special === "sciences") {
       var pool = sciencePool();
       html += '<div class="rows">' + row(g.name, rowCount("sciences", null, pool), "sciences") + "</div>";
@@ -527,6 +575,11 @@ function renderHome() {
     html += "</div>";
   });
   app.innerHTML = html;
+}
+function renderHome() {
+  var shelf = shelfById(shelfId);
+  if (shelf) renderShelf(shelf);
+  else renderShelfIndex();
 }
 function renderPaper() {
   var item = session.items[session.i];
@@ -609,7 +662,9 @@ function onClick(e) {
   var btn = e.target.closest("[data-act]");
   if (!btn || !app.contains(btn)) return;
   var act = btn.getAttribute("data-act");
-  if (act === "home") { screen = "home"; saveOpen(); render(); return; }
+  if (act === "shelves") { shelfId = null; saveShelf(); screen = "home"; saveOpen(); render(); window.scrollTo(0, 0); return; }
+  if (act === "shelf") { shelfId = btn.getAttribute("data-id"); saveShelf(); screen = "home"; render(); window.scrollTo(0, 0); return; }
+  if (act === "home") { screen = "home"; saveOpen(); render(); window.scrollTo(0, 0); return; }
   if (act === "record") { screen = "record"; clearArmed = false; render(); return; }
   if (act === "today") { startToday(); return; }
   if (act === "layer") { startLayer(btn.getAttribute("data-id")); return; }
@@ -651,6 +706,7 @@ function hydrate() {
 }
 hydrate();
 loadOpen();
+try { shelfId = sessionStorage.getItem("viva-shelf"); } catch (e) { shelfId = null; }
 app.addEventListener("click", onClick);
 document.addEventListener("keydown", onKey);
 render();
