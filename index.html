@@ -37,7 +37,7 @@
     }
     .top {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
@@ -50,14 +50,18 @@
       line-height: 1;
     }
     .lede {
-      margin: 8px 0 6px;
+      margin: 14px 0 22px;
       color: var(--muted);
-      font-size: 15px;
+      font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+      font-size: 1.15rem;
+      line-height: 1.35;
     }
     .ghost {
       border: 0;
       background: transparent;
-      padding: 6px 0;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 8px;
       color: var(--ink);
       font-size: 16px;
     }
@@ -66,7 +70,9 @@
       outline-offset: 3px;
     }
     h2.group {
-      margin: 28px 0 0;
+      margin: 36px 0 0;
+      padding-top: 12px;
+      border-top: 1px solid var(--ink);
       font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
       font-weight: 500;
       font-size: 1.45rem;
@@ -85,7 +91,7 @@
       padding: 13px 0;
       min-height: 48px;
     }
-    .rows { border-top: 1px solid var(--line); margin-top: 8px; }
+    .rows { margin-top: 8px; }
     .count {
       color: var(--muted);
       font-variant-numeric: tabular-nums;
@@ -106,22 +112,26 @@
       letter-spacing: -0.02em;
     }
     .flag-lg {
-      width: min(64vw, 210px);
+      width: min(46vw, 150px);
+      max-height: 112px;
       height: auto;
+      object-fit: contain;
       display: block;
-      margin: 8px 0 18px;
+      margin: 0 0 16px;
       border: 1px solid var(--line);
-      background: #fff;
     }
     .plate {
       display: block;
-      width: 100%;
-      max-height: 38vh;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: min(168px, 26dvh);
       object-fit: contain;
-      background: #e6e6e1;
-      margin: 6px 0 16px;
+      object-position: left center;
+      margin: 0 0 16px;
+      border: 1px solid var(--line);
     }
-    .fig svg { width: min(100%, 280px); height: auto; display: block; margin: 4px 0 16px; }
+    .fig svg { width: min(100%, 280px); max-height: 150px; height: auto; display: block; margin: 0 0 16px; }
     .play {
       display: inline-block;
       margin: 4px 0 16px;
@@ -151,12 +161,24 @@
     .choice.wrong { color: var(--red); text-decoration: line-through; }
     .choice.missed-key { box-shadow: inset 3px 0 0 var(--red); }
     .choice.quiet { color: var(--muted); }
+    .flag-wrap { position: relative; display: inline-block; line-height: 0; }
     .flag-sm {
       width: 72px;
       height: auto;
       border: 1px solid var(--line);
-      background: #fff;
+      display: block;
     }
+    .choice.wrong .flag-wrap::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      border-top: 1px solid var(--red);
+    }
+    .choice.quiet .flag-sm { opacity: 0.4; }
+    .choice.right { border-bottom-color: var(--ink); }
+    .choice.right .flag-sm { border-color: var(--ink); }
     .note { margin: 18px 0 8px; }
     .note span {
       display: block;
@@ -166,9 +188,9 @@
       line-height: 1.4;
     }
     .dock {
-      position: sticky;
-      bottom: 0;
-      padding: 12px 0 calc(8px + env(safe-area-inset-bottom));
+      position: static;
+      padding: 12px 0 0;
+      border-top: 1px solid var(--line);
       background: var(--bg);
     }
     .next, .solid {
@@ -213,12 +235,24 @@
     .meta { margin: 18px 0; color: var(--muted); font-size: 15px; }
     textarea {
       width: 100%;
-      min-height: 88px;
-      margin-top: 8px;
-      padding: 8px;
+      min-height: 120px;
+      margin-top: 16px;
+      padding: 12px;
       background: transparent;
-      border: 1px solid var(--line);
+      border: 1px solid var(--ink);
       resize: vertical;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .wipe { margin-top: 8px; }
+    .review h3 {
+      margin: 18px 0 4px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+      font-size: 1.2rem;
+      font-weight: 500;
     }
     .fine { color: var(--muted); font-size: 13px; line-height: 1.45; }
     .err { color: var(--red); font-size: 15px; }
@@ -233,7 +267,8 @@
   <script src="bank-world.js?v=3"></script>
   <script src="bank-states.js?v=3"></script>
   <script src="bank-mind.js?v=3"></script>
-  <script src="bank-art.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="bank-art.js?v=5"></script>
+  <script src="bank-more.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

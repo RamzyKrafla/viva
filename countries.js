@@ -1672,7 +1672,7 @@ window.VIVA_COUNTRIES = [
     "place": "Southern Africa",
     "area": 1221037,
     "pop": 57779622,
-    "note": "South Africa is at the southern end of Africa.\nIt has three capitals: the government sits in Pretoria, Parliament in Cape Town, and the highest court in Bloemfontein.\nJohannesburg is the largest city and is not one of the three.",
+    "note": "South Africa is at the southern end of Africa.\nThe government sits in Pretoria, Parliament in Cape Town, and the Supreme Court of Appeal in Bloemfontein. The Constitutional Court, the highest court, sits in Johannesburg.\nJohannesburg is also the largest city and is not one of the three capitals.",
     "skipCapital": true
   },
   {

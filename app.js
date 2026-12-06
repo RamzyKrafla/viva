@@ -1,4 +1,4 @@
-var SCIENCE = { ph1: 1, ph2: 1, ph3: 1, ma1: 1, ma2: 1, py1: 1, py2: 1, bi1: 1, bi2: 1, bi3: 1 };
+var SCIENCE = { ph1: 1, ph2: 1, ph3: 1, "ph-concept": 1, "ph-people": 1, "ph-med": 1, "ph-20": 1, ma1: 1, ma2: 1, py1: 1, py2: 1, bi1: 1, bi2: 1, bi3: 1 };
 var GROUPS = [
   { title: "Maps", layers: [
     ["flag-name", "Name the flag"],
@@ -51,8 +51,12 @@ var GROUPS = [
   { title: "The sciences together", special: "sciences", name: "Philosophy, physics, mathematics, biology" },
   { title: "Philosophy", layers: [
     ["ph1", "The ancients"],
+    ["ph-concept", "Concepts"],
+    ["ph-people", "Philosophers"],
+    ["ph-med", "Medieval and elsewhere"],
     ["ph2", "The moderns"],
-    ["ph3", "After Kant"]
+    ["ph3", "After Kant"],
+    ["ph-20", "Since 1900"]
   ]},
   { title: "Mathematics", layers: [
     ["ma1", "Number and proof"],
@@ -113,6 +117,7 @@ var FIGS = {
 
 var app = document.getElementById("app");
 var ALL = [];
+var BY_ID = {};
 var state = load();
 var screen = "home";
 var session = null;
@@ -213,7 +218,7 @@ function countryByIso(iso) {
   return null;
 }
 function face(q, val) {
-  if (q.choiceFlag) return '<img class="flag-sm" alt="" src="flags/' + val.toLowerCase() + '.svg">';
+  if (q.choiceFlag) return '<span class="flag-wrap"><img class="flag-sm" alt="" src="flags/' + val.toLowerCase() + '.svg"></span>';
   return esc(val);
 }
 function answerLabel(q, val) {
@@ -224,12 +229,11 @@ function answerLabel(q, val) {
   return val;
 }
 function promptHTML(q) {
-  var html = "";
+  var html = '<h2 class="q">' + esc(q.q) + "</h2>";
   if (q.flag) html += '<img class="flag-lg" alt="" src="flags/' + q.flag.toLowerCase() + '.svg">';
   if (q.img) html += '<img class="plate" alt="A work of art" src="' + esc(q.img) + '">';
   if (q.fig && FIGS[q.fig]) html += '<div class="fig">' + FIGS[q.fig]() + "</div>";
   if (q.ear) html += '<button type="button" class="play" data-act="play" data-ear="' + q.ear.join(",") + '">Play the two notes</button>';
-  html += '<h2 class="q">' + esc(q.q) + "</h2>";
   return html;
 }
 function noteHTML(note) {
@@ -249,24 +253,44 @@ function orderPool(pool) {
   });
   return shuffle(bad).concat(shuffle(unseen), shuffle(known));
 }
-function begin(title, pool, kind, layer) {
+function packItems(qs) {
+  return qs.map(function (q) { return { q: q, order: shuffle(q.choices.slice()), picked: null }; });
+}
+function begin(title, pool, kind, layer, day) {
   var qs = orderPool(pool);
   if (!qs.length) return;
   session = {
     title: title,
-    items: qs.map(function (q) { return { q: q, order: shuffle(q.choices.slice()), picked: null }; }),
+    items: packItems(qs),
     i: 0,
     correct: 0,
     kind: kind,
     layer: layer || null,
+    day: day || null,
     logged: false
   };
   screen = "paper";
+  saveOpen();
   render();
   window.scrollTo(0, 0);
 }
+function isResume(kind, layer) {
+  if (!session || session.i >= session.items.length) return false;
+  if (session.kind !== kind) return false;
+  if ((session.layer || null) !== (layer || null)) return false;
+  if (kind === "today" && session.day !== todayKey()) return false;
+  return true;
+}
 function startPool(title, pool, kind, layer) {
-  begin(title, pool, kind, layer);
+  if (isResume(kind, layer || null)) {
+    screen = "paper";
+    saveOpen();
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (session && session.i < session.items.length) logRound();
+  begin(title, pool, kind, layer || null);
 }
 function startLayer(id) {
   var title = id;
@@ -278,7 +302,80 @@ function startLayer(id) {
   startPool(title, layerQuestions(id), "layer", id);
 }
 function startToday() {
-  begin("Today", ALL, "today", null);
+  var key = todayKey();
+  if (session && session.kind === "today" && session.day === key && session.i >= session.items.length) {
+    replay();
+    return;
+  }
+  if (isResume("today", null)) {
+    screen = "paper";
+    saveOpen();
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (session && session.i < session.items.length) logRound();
+  var rng = mulberry32(hashSeed(key + ":viva20"));
+  var missedQs = missed();
+  var rest = ALL.filter(function (q) {
+    return !missedQs.some(function (m) { return m.id === q.id; });
+  });
+  var picked = shuffle(missedQs, rng).concat(shuffle(rest, rng)).slice(0, 20);
+  session = {
+    title: "Today",
+    items: packItems(picked),
+    i: 0,
+    correct: 0,
+    kind: "today",
+    layer: null,
+    day: key,
+    logged: false
+  };
+  screen = "paper";
+  saveOpen();
+  render();
+  window.scrollTo(0, 0);
+}
+function saveOpen() {
+  try {
+    if (!session) { sessionStorage.removeItem("viva-open"); return; }
+    sessionStorage.setItem("viva-open", JSON.stringify({
+      title: session.title,
+      kind: session.kind,
+      layer: session.layer,
+      day: session.day || null,
+      i: session.i,
+      correct: session.correct,
+      logged: !!session.logged,
+      screen: screen,
+      items: session.items.map(function (it) { return { id: it.q.id, order: it.order, picked: it.picked }; })
+    }));
+  } catch (e) {}
+}
+function loadOpen() {
+  try {
+    var raw = sessionStorage.getItem("viva-open");
+    if (!raw) return;
+    var saved = JSON.parse(raw);
+    if (!saved || !saved.items) return;
+    var items = [];
+    for (var n = 0; n < saved.items.length; n++) {
+      var q = BY_ID[saved.items[n].id];
+      if (!q) return;
+      items.push({ q: q, order: saved.items[n].order, picked: saved.items[n].picked });
+    }
+    session = {
+      title: saved.title,
+      kind: saved.kind,
+      layer: saved.layer,
+      day: saved.day,
+      i: saved.i,
+      correct: saved.correct | 0,
+      logged: !!saved.logged,
+      items: items
+    };
+    if (saved.screen === "paper" || saved.screen === "result") screen = "home";
+  } catch (e) { session = null; }
 }
 function logRound() {
   if (!session || session.logged) return;
@@ -291,10 +388,27 @@ function logRound() {
 }
 function replay() {
   if (!session) { screen = "home"; render(); return; }
-  if (session.kind === "today") startToday();
-  else if (session.kind === "layer") startLayer(session.layer);
-  else if (session.kind === "sciences") startPool("The sciences", sciencePool(), "sciences");
-  else if (session.kind === "misses") startPool("Missed", missed(), "misses");
+  if (session.kind === "today" && session.day === todayKey()) {
+    session.items.forEach(function (it) {
+      it.picked = null;
+      it.order = shuffle(it.q.choices.slice());
+    });
+    session.i = 0;
+    session.correct = 0;
+    session.logged = false;
+    screen = "paper";
+    saveOpen();
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  var kind = session.kind;
+  var layer = session.layer;
+  session = null;
+  if (kind === "today") startToday();
+  else if (kind === "layer") startLayer(layer);
+  else if (kind === "sciences") startPool("The sciences", sciencePool(), "sciences");
+  else if (kind === "misses") startPool("Missed", missed(), "misses");
   else { screen = "home"; render(); }
 }
 function choose(i) {
@@ -318,10 +432,11 @@ function choose(i) {
   }
   state.seen[item.q.id] = rec;
   save();
+  saveOpen();
   if (state.sound) tick(ok);
   render();
   var note = document.querySelector(".note");
-  if (note && note.scrollIntoView) note.scrollIntoView({ block: "nearest" });
+  if (note && note.scrollIntoView) note.scrollIntoView({ block: "start" });
 }
 function advance() {
   if (!session) return;
@@ -332,6 +447,7 @@ function advance() {
     logRound();
     screen = "result";
   }
+  saveOpen();
   render();
   window.scrollTo(0, 0);
 }
@@ -377,26 +493,36 @@ function tick(ok) {
 function row(name, count, act, id) {
   return '<button type="button" class="row" data-act="' + act + '"' + (id ? ' data-id="' + id + '"' : "") + "><span>" + esc(name) + '</span><span class="count">' + count + "</span></button>";
 }
+function rowCount(kind, layer, qs) {
+  if (session && session.kind === kind && (session.layer || null) === (layer || null) && session.i < session.items.length && (kind !== "today" || session.day === todayKey())) {
+    var started = session.items.some(function (it) { return it.picked != null; });
+    if (started || session.i > 0) return "At " + (session.i + 1) + " of " + session.items.length;
+  }
+  if (kind === "today") return "20";
+  var known = knownCount(qs);
+  if (!known) return String(qs.length);
+  return known + " right / " + qs.length;
+}
 function renderHome() {
-  var html = '<header class="top"><h1>Viva</h1><button type="button" class="ghost" data-act="record">Record</button></header>';
-  html += '<p class="lede">It keeps going. Nothing repeats until you leave.</p>';
+  var html = '<header class="top"><h1>Viva</h1><button type="button" class="ghost" data-act="record">Scores</button></header>';
+  html += '<p class="lede">Tap a line to start. The number is how many you last got right, out of every question in that line.</p>';
   html += '<div class="rows">';
   var miss = missed();
-  if (miss.length) html += row("Missed", String(miss.length), "misses");
-  html += row("Today", dateLabel(), "today");
+  if (miss.length) html += row("Missed", rowCount("misses", null, miss), "misses");
+  html += row("Today", rowCount("today", null, []), "today");
   html += "</div>";
   GROUPS.forEach(function (g) {
     html += '<h2 class="group">' + esc(g.title) + "</h2>";
     if (g.special === "sciences") {
       var pool = sciencePool();
-      html += '<div class="rows">' + row(g.name, knownCount(pool) + "/" + pool.length, "sciences") + "</div>";
+      html += '<div class="rows">' + row(g.name, rowCount("sciences", null, pool), "sciences") + "</div>";
       return;
     }
     html += '<div class="rows">';
     g.layers.forEach(function (pair) {
       var qs = layerQuestions(pair[0]);
       if (!qs.length) return;
-      html += row(pair[1], knownCount(qs) + "/" + qs.length, "layer", pair[0]);
+      html += row(pair[1], rowCount("layer", pair[0], qs), "layer", pair[0]);
     });
     html += "</div>";
   });
@@ -405,8 +531,8 @@ function renderHome() {
 function renderPaper() {
   var item = session.items[session.i];
   var q = item.q;
-  var html = '<header class="top"><button type="button" class="ghost" data-act="home">Back</button><span class="count">' + (session.i + 1) + " of " + session.items.length + '</span><span class="count">' + state.streak + " straight</span></header>";
-  html += '<p class="kicker">' + esc(session.title) + "</p>";
+  var html = '<header class="top"><button type="button" class="ghost" data-act="home">Leave</button><span class="count">' + (session.i + 1) + " of " + session.items.length + "</span><span class=\"count\">" + session.correct + " right</span></header>";
+  html += '<p class="kicker">' + esc(session.title) + " · " + state.streak + " in a row</p>";
   html += promptHTML(q);
   html += '<div class="choices">';
   item.order.forEach(function (val, i) {
@@ -421,6 +547,7 @@ function renderPaper() {
   });
   html += "</div>";
   if (item.picked != null) {
+    if (item.picked !== q.answer) html += '<p class="your">The answer is ' + esc(answerLabel(q, q.answer)) + ".</p>";
     html += noteHTML(q.note);
     var last = session.i === session.items.length - 1;
     html += '<div class="dock"><button type="button" class="next" data-act="next">' + (last ? "Done" : "Next") + "</button></div>";
@@ -428,10 +555,10 @@ function renderPaper() {
   app.innerHTML = html;
 }
 function renderResult() {
-  var html = '<header class="top"><button type="button" class="ghost" data-act="home">Contents</button><span class="count">' + state.streak + " straight</span></header>";
+  var html = '<header class="top"><button type="button" class="ghost" data-act="home">Home</button><span class="count">' + state.streak + " in a row</span></header>";
   html += '<p class="score">' + session.correct + " of " + session.items.length + "</p>";
   html += '<p class="kicker">' + esc(session.title) + "</p>";
-  html += "<p>That's the set. Open it again and the questions can return.</p>";
+  html += '<p class="meta">Saved. Missed ones are under Missed, and they come first if you open this again.</p>';
   var any = false;
   session.items.forEach(function (item) {
     if (item.picked === item.q.answer) return;
@@ -440,25 +567,23 @@ function renderResult() {
       any = true;
     }
     html += "<h3>" + esc(item.q.q) + "</h3>";
-    if (item.q.flag) html += '<img class="flag-sm" alt="" src="flags/' + item.q.flag.toLowerCase() + '.svg">';
-    html += '<p class="your">You said ' + esc(answerLabel(item.q, item.picked)) + ". The answer is " + esc(answerLabel(item.q, item.q.answer)) + ".</p>";
-    html += noteHTML(item.q.note);
+    html += '<p class="your">The answer is ' + esc(answerLabel(item.q, item.q.answer)) + ".</p>";
   });
   if (any) html += "</div>";
   html += '<button type="button" class="solid" data-act="again">Once more</button>';
-  html += '<button type="button" class="solid second" data-act="home">Contents</button>';
+  html += '<button type="button" class="solid second" data-act="home">Home</button>';
   app.innerHTML = html;
 }
 function renderRecord() {
-  var html = '<header class="top"><button type="button" class="ghost" data-act="home">Back</button></header><h1>Record</h1>';
-  html += '<p class="meta">' + state.papers + " papers. Best run " + state.best + ".</p>";
-  html += '<button type="button" class="row" data-act="sound"><span>Sound</span><span class="count">' + (state.sound ? "On" : "Off") + "</span></button>";
-  html += "<p class=\"fine\">The record stays in this browser. Copy the text if you want a backup. On a phone, AirDrop the whole viva folder, unzip it, and open index.html.</p>";
+  var html = '<header class="top"><button type="button" class="ghost" data-act="home">Home</button><h1>Scores</h1></header>';
+  html += '<p class="meta">Finished rounds: ' + state.papers + ". Longest run of right answers: " + state.best + ". This stays on this phone only.</p>";
+  html += '<div class="rows"><button type="button" class="row" data-act="sound"><span>Sound</span><span class="count">' + (state.sound ? "On" : "Off") + "</span></button></div>";
   html += '<textarea id="dump">' + esc(JSON.stringify(state)) + "</textarea>";
-  html += '<button type="button" class="solid" data-act="apply">Use the text above</button>';
+  html += '<button type="button" class="solid" data-act="apply">Replace my scores with the text in the box</button>';
   html += '<p class="err" id="dump-err"></p>';
-  if (clearArmed) html += '<button type="button" class="solid second" data-act="clear-yes">Confirm clear</button>';
-  else html += '<button type="button" class="ghost" data-act="clear">Clear record</button>';
+  if (clearArmed) html += '<button type="button" class="solid second wipe" data-act="clear-yes">Delete all scores</button>';
+  else html += '<button type="button" class="solid second wipe" data-act="clear">Clear scores</button>';
+  html += '<p class="fine">The box is a backup. Paste an older copy there only if you mean to replace what is on this phone.</p>';
   html += '<p class="fine">Flags from flag-icons, MIT. Paintings are public-domain works; the photographs of them are from Wikimedia Commons.</p>';
   app.innerHTML = html;
 }
@@ -484,7 +609,7 @@ function onClick(e) {
   var btn = e.target.closest("[data-act]");
   if (!btn || !app.contains(btn)) return;
   var act = btn.getAttribute("data-act");
-  if (act === "home") { logRound(); session = null; screen = "home"; render(); return; }
+  if (act === "home") { screen = "home"; saveOpen(); render(); return; }
   if (act === "record") { screen = "record"; clearArmed = false; render(); return; }
   if (act === "today") { startToday(); return; }
   if (act === "layer") { startLayer(btn.getAttribute("data-id")); return; }
@@ -496,7 +621,7 @@ function onClick(e) {
   if (act === "play") { playEar(btn.getAttribute("data-ear")); return; }
   if (act === "sound") { state.sound = !state.sound; save(); render(); return; }
   if (act === "clear") { clearArmed = true; render(); return; }
-  if (act === "clear-yes") { state = blank(); save(); clearArmed = false; render(); return; }
+  if (act === "clear-yes") { state = blank(); session = null; save(); saveOpen(); clearArmed = false; render(); return; }
   if (act === "apply") { applyDump(); return; }
 }
 function onKey(e) {
@@ -521,8 +646,11 @@ function hydrate() {
     seen[q.id] = 1;
     return true;
   });
+  BY_ID = {};
+  ALL.forEach(function (q) { BY_ID[q.id] = q; });
 }
 hydrate();
+loadOpen();
 app.addEventListener("click", onClick);
 document.addEventListener("keydown", onKey);
 render();

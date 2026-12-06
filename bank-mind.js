@@ -2,7 +2,7 @@ Q("za-cap", "capitals",
   "South Africa has three capitals. Where does the government sit?",
   ["Pretoria", "Cape Town", "Bloemfontein", "Johannesburg"],
   "Pretoria",
-  "Pretoria is the executive capital.\nParliament sits in Cape Town, and the highest court sits in Bloemfontein.\nJohannesburg is the largest city and is not one of the three.");
+  "Pretoria is the executive capital.\nParliament sits in Cape Town. The Supreme Court of Appeal sits in Bloemfontein, and the Constitutional Court, the highest court, sits in Johannesburg.\nJohannesburg is also the largest city and is not one of the three capitals.");
 
 Q("geo-p1", "geo-people",
   "Which of these has the most people?",
@@ -106,7 +106,7 @@ Q("pol1-04", "pol1",
   "In a parliamentary system, where does the executive sit?",
   ["In the legislature", "Outside it, by a fixed rule", "Only in the courts", "In a separate elected presidency with no ministers in parliament"],
   "In the legislature",
-  "Ministers are members of parliament, and they fall if they lose its confidence.\nThe American separation of powers forbids that overlap. A member of Congress cannot also be a minister.\nFusion and separation are the two classic designs. Most real states mix them.");
+  "In a parliamentary system the government must keep the confidence of the legislature.\nIn Britain the ministers sit in Parliament. In France a minister gives up their seat. The overlap is not the same rule everywhere.\nThe American separation of powers forbids a member of Congress to be a minister at the same time.");
 Q("pol1-05", "pol1",
   "A referendum is what?",
   ["A vote on a question, not the election of a government", "The same thing as a general election", "A vote inside a party conference", "A ruling by a constitutional court"],

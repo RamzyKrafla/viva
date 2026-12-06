@@ -7,7 +7,7 @@ Q("w1-02", "w1",
   "Göbekli Tepe is best described as what?",
   ["A monumental stone site from around the 10th millennium BCE", "A Roman forum", "A medieval monastery", "A pyramid of the Old Kingdom"],
   "A monumental stone site from around the 10th millennium BCE",
-  "It stands in southeastern Turkey, and its carved pillars are older than pottery and older than large farming cities.\nPeople built it before the usual story of villages, then temples, in that order.\nCalling it the first temple is a slogan. It is among the oldest known monumental ritual sites.");
+  "It stands in southeastern Turkey. Its carved pillars are older than pottery in the Near East, and older than large farming cities there.\nPottery in East Asia is older than the site. The local sequence is the point, not a world first for clay.\nCalling it the first temple is a slogan. It is among the oldest known monumental ritual sites.");
 Q("w1-03", "w1",
   "What is notable about the Indus cities such as Harappa and Mohenjo-daro?",
   ["Planned streets and drains, and a script we cannot read", "They were built by Alexander", "They are the source of cuneiform", "They have no brick architecture"],
