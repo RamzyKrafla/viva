@@ -1,0 +1,11 @@
+{
+  "name": "Viva",
+  "short_name": "Viva",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f4f1",
+  "theme_color": "#f4f4f1",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
