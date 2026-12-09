@@ -1,4 +1,4 @@
-var SCIENCE = { ph1: 1, ph2: 1, ph3: 1, "ph-concept": 1, "ph-people": 1, "ph-med": 1, "ph-20": 1, ma1: 1, ma2: 1, py1: 1, py2: 1, bi1: 1, bi2: 1, bi3: 1 };
+var SCIENCE = { ma1: 1, ma2: 1, py1: 1, py2: 1, bi1: 1, bi2: 1, bi3: 1 };
 var GROUPS = [
   { title: "Maps", layers: [
     ["flag-name", "Name the flag"],
@@ -48,16 +48,7 @@ var GROUPS = [
     ["uk3", "Since 1914"],
     ["uk4", "How it is run"]
   ]},
-  { title: "The sciences together", special: "sciences", name: "Philosophy, physics, mathematics, biology" },
-  { title: "Philosophy", layers: [
-    ["ph1", "The ancients"],
-    ["ph-concept", "Concepts"],
-    ["ph-people", "Philosophers"],
-    ["ph-med", "Medieval and elsewhere"],
-    ["ph2", "The moderns"],
-    ["ph3", "After Kant"],
-    ["ph-20", "Since 1900"]
-  ]},
+  { title: "The sciences together", special: "sciences", name: "Physics, mathematics, biology" },
   { title: "Mathematics", layers: [
     ["ma1", "Number and proof"],
     ["ma2", "Change and chance"]
@@ -94,6 +85,29 @@ var GROUPS = [
     ["gen-lang", "Language"],
     ["gen-books", "Books"],
     ["gen-world", "Numbers and names"]
+  ]},
+  { title: "Philosophy", philosophy: true, special: "philosophy", name: "All of it", layers: [
+    ["ph1", "The ancients"],
+    ["ph-india", "India"],
+    ["ph-china", "China"],
+    ["ph-med", "Medieval and elsewhere"],
+    ["ph-islam", "The Islamic world"],
+    ["ph-africa", "Africa"],
+    ["ph2", "The moderns"],
+    ["ph3", "After Kant"],
+    ["ph-20", "Since 1900"],
+    ["ph-logic", "Logic"],
+    ["ph-concept", "Concepts"],
+    ["ph-know", "Knowledge"],
+    ["ph-being", "What there is"],
+    ["ph-mind", "The mind"],
+    ["ph-good", "How to live"],
+    ["ph-city", "Justice"],
+    ["ph-god", "God"],
+    ["ph-word", "Words"],
+    ["ph-aes", "Beauty"],
+    ["ph-method", "Method"],
+    ["ph-people", "Philosophers"]
   ]}
 ];
 
@@ -122,9 +136,10 @@ var state = load();
 var screen = "home";
 var shelfId = null;
 var SHELVES = [
+  { id: "philosophy", title: "Philosophy", note: "Only philosophy", wide: true, titles: ["Philosophy"] },
   { id: "maps", title: "Maps", note: "Flags and capitals", wide: true, titles: ["Maps"] },
   { id: "history", title: "History", note: "World and countries", titles: ["World, from the start", "France", "Egypt", "Switzerland", "United States", "Britain", "Politics"] },
-  { id: "mind", title: "Mind", note: "Philosophy and science", titles: ["The sciences together", "Philosophy", "Mathematics", "Geometry", "Physics", "Biology"] },
+  { id: "mind", title: "Mind", note: "Mathematics and science", titles: ["The sciences together", "Mathematics", "Geometry", "Physics", "Biology"] },
   { id: "arts", title: "Arts", note: "Pictures and music", titles: ["Art", "Music"] },
   { id: "general", title: "General", note: "Language and books", titles: ["General"] }
 ];
@@ -218,6 +233,14 @@ function missed() {
 }
 function sciencePool() {
   return ALL.filter(function (q) { return SCIENCE[q.layer]; });
+}
+function philosophyPool() {
+  var ids = {};
+  GROUPS.forEach(function (g) {
+    if (!g.philosophy) return;
+    (g.layers || []).forEach(function (pair) { ids[pair[0]] = 1; });
+  });
+  return ALL.filter(function (q) { return ids[q.layer]; });
 }
 function countryByIso(iso) {
   for (var i = 0; i < window.VIVA_COUNTRIES.length; i++) {
@@ -416,6 +439,7 @@ function replay() {
   if (kind === "today") startToday();
   else if (kind === "layer") startLayer(layer);
   else if (kind === "sciences") startPool("The sciences", sciencePool(), "sciences");
+  else if (kind === "philosophy") startPool("All philosophy", philosophyPool(), "philosophy");
   else if (kind === "misses") startPool("Missed", missed(), "misses");
   else { screen = "home"; render(); }
 }
@@ -539,6 +563,8 @@ function renderShelfIndex() {
   var miss = missed();
   if (miss.length) html += row("Missed", rowCount("misses", null, miss), "misses");
   html += row("Today", rowCount("today", null, []), "today");
+  var phil = philosophyPool();
+  if (phil.length) html += row("All philosophy", rowCount("philosophy", null, phil), "philosophy");
   html += "</div>";
   html += '<div class="shelves">';
   SHELVES.forEach(function (shelf) {
@@ -567,6 +593,10 @@ function renderShelf(shelf) {
       return;
     }
     html += '<div class="rows">';
+    if (g.special === "philosophy") {
+      var phil = philosophyPool();
+      html += row(g.name, rowCount("philosophy", null, phil), "philosophy");
+    }
     g.layers.forEach(function (pair) {
       var qs = layerQuestions(pair[0]);
       if (!qs.length) return;
@@ -669,6 +699,7 @@ function onClick(e) {
   if (act === "today") { startToday(); return; }
   if (act === "layer") { startLayer(btn.getAttribute("data-id")); return; }
   if (act === "sciences") { startPool("The sciences", sciencePool(), "sciences"); return; }
+  if (act === "philosophy") { startPool("All philosophy", philosophyPool(), "philosophy"); return; }
   if (act === "misses") { startPool("Missed", missed(), "misses"); return; }
   if (act === "pick") { choose(Number(btn.getAttribute("data-i"))); return; }
   if (act === "next") { advance(); return; }
